@@ -1,0 +1,8 @@
+node_modules
+dist
+.output
+.vinxi
+pnpm-lock.yaml
+package-lock.json
+.netlify
+routeTree.gen.ts
