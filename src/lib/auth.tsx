@@ -96,6 +96,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Adia a consulta para fora do callback do Auth e evita bloquear eventos da sessão.
       queueMicrotask(() => void carregarPerfil(session?.user ?? null));
     });
+
+    // Links de confirmação podem retornar à aplicação com tokens no fragmento da URL.
+    // Após o Supabase estabelecer a sessão, limpe o fragmento e abra o painel inicial.
+    const concluirConfirmacaoEmail = async () => {
+      if (typeof window === "undefined") return;
+      const hash = new URLSearchParams(window.location.hash.slice(1));
+      const tipo = hash.get("type");
+      const accessToken = hash.get("access_token");
+      const refreshToken = hash.get("refresh_token");
+      if (tipo !== "signup" || !accessToken || !refreshToken) return;
+
+      const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+      if (error) {
+        console.error("Não foi possível concluir a confirmação de e-mail:", error.message);
+        return;
+      }
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+      window.location.replace("/");
+    };
+
+    void concluirConfirmacaoEmail();
     return () => subscription.unsubscribe();
   }, [carregarPerfil]);
 

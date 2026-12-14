@@ -33,6 +33,7 @@ function Cadastro() {
   const [tentou, setTentou] = useState(false);
   const [erroCadastro, setErroCadastro] = useState<string | null>(null);
   const [confirmacaoPendente, setConfirmacaoPendente] = useState(false);
+  const [emailCadastrado, setEmailCadastrado] = useState("");
   const [salvando, setSalvando] = useState(false);
   const tipo = tipoDoEmail(email);
 
@@ -78,7 +79,10 @@ function Cadastro() {
         senha,
       );
       if (resultado.erro) setErroCadastro(resultado.erro);
-      else if (resultado.aguardandoConfirmacao) setConfirmacaoPendente(true);
+      else if (resultado.aguardandoConfirmacao) {
+        setEmailCadastrado(email.trim().toLowerCase());
+        setConfirmacaoPendente(true);
+      }
     } catch {
       setErroCadastro("Não foi possível criar a conta. Confira sua conexão e tente novamente.");
     } finally {
@@ -97,6 +101,49 @@ function Cadastro() {
     </button>
   );
 
+  if (confirmacaoPendente) {
+    return (
+      <AuthLayout>
+        <div className="text-center">
+          <div className="mx-auto grid h-24 w-24 place-items-center rounded-[2rem] bg-primary/10 text-primary shadow-inner">
+            <div className="relative grid h-16 w-16 place-items-center rounded-2xl bg-white shadow-md">
+              <Mail className="h-9 w-9" strokeWidth={1.7} />
+              <span className="absolute -right-2 -top-2 grid h-8 w-8 place-items-center rounded-full border-4 border-white bg-success text-white">
+                <CheckCircle2 className="h-4 w-4" strokeWidth={3} />
+              </span>
+            </div>
+          </div>
+          <p className="mt-6 text-xs font-bold uppercase tracking-[0.2em] text-primary">
+            Cadastro quase pronto
+          </p>
+          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+            Verifique seu e-mail
+          </h1>
+          <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-muted-foreground">
+            Enviamos um link de confirmação para
+          </p>
+          <p className="mt-1 break-all font-semibold text-foreground">{emailCadastrado}</p>
+          <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
+            Abra a mensagem e clique no link para confirmar sua conta. Depois da confirmação,
+            você será direcionado ao início do PROAF.
+          </p>
+          <div className="mt-6 rounded-xl border border-border bg-muted/60 px-4 py-3 text-left text-xs leading-5 text-muted-foreground">
+            Não encontrou? Confira também as pastas de spam e promoções.
+          </div>
+          <p className="mt-6 text-xs text-muted-foreground">
+            O e-mail pode levar alguns minutos para chegar.
+          </p>
+          <Link
+            to="/login"
+            className="mt-6 inline-flex h-10 w-full items-center justify-center rounded-lg border border-border bg-white px-4 text-sm font-semibold text-foreground transition hover:bg-muted"
+          >
+            Voltar para entrar
+          </Link>
+        </div>
+      </AuthLayout>
+    );
+  }
+
   return (
     <AuthLayout wide>
       <h1 className="text-center text-xl font-bold tracking-tight text-foreground">
@@ -111,12 +158,6 @@ function Cadastro() {
           {erroCadastro}
         </p>
       )}
-      {confirmacaoPendente && (
-        <p role="status" className="mt-4 rounded-lg bg-success/10 px-3 py-2 text-xs text-success">
-          Conta criada. Confira seu e-mail e confirme o cadastro antes de entrar.
-        </p>
-      )}
-
       <form onSubmit={enviar} noValidate className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <AuthField
