@@ -27,10 +27,12 @@ function Row({ title, desc, children }: { title: string; desc?: string; children
 }
 
 function Settings() {
-  const { aluno, sair } = useAuth();
+  const { aluno, sair, excluirConta } = useAuth();
   const { limparDados, medidas, avaliacoes } = useDados();
   const [confirmando, setConfirmando] = useState(false);
   const [apagando, setApagando] = useState(false);
+  const [confirmandoExclusaoConta, setConfirmandoExclusaoConta] = useState(false);
+  const [excluindoConta, setExcluindoConta] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const total = medidas.length + avaliacoes.length;
 
@@ -56,6 +58,23 @@ function Settings() {
             >
               Sair
             </button>
+          </Row>
+        </section>
+
+        <section className="card-surface p-6">
+          <h2 className="mb-2 text-base font-semibold text-destructive">Zona de perigo</h2>
+          <Row title="Excluir conta" desc="Remove sua conta, perfil, e-mail e todos os dados vinculados permanentemente.">
+            {confirmandoExclusaoConta ? (
+              <div className="flex items-center gap-2">
+                <button disabled={excluindoConta} onClick={async () => {
+                  setExcluindoConta(true); setErro(null);
+                  try { await excluirConta(); window.location.assign("/login"); }
+                  catch (e) { setErro(e instanceof Error ? e.message : "Não foi possível excluir a conta."); setConfirmandoExclusaoConta(false); }
+                  finally { setExcluindoConta(false); }
+                }} className="rounded-lg bg-destructive px-3 py-1.5 text-xs font-medium text-destructive-foreground">{excluindoConta ? "Excluindo…" : "Sim, excluir conta"}</button>
+                <button disabled={excluindoConta} onClick={() => setConfirmandoExclusaoConta(false)} className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted">Cancelar</button>
+              </div>
+            ) : <button onClick={() => setConfirmandoExclusaoConta(true)} className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10">Excluir conta</button>}
           </Row>
         </section>
 

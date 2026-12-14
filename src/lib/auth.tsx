@@ -29,6 +29,7 @@ type AuthCtx = {
   entrar: (email: string, senha: string) => Promise<ResultadoAuth>;
   cadastrar: (dados: DadosCadastro, senha: string) => Promise<ResultadoAuth>;
   sair: () => Promise<void>;
+  excluirConta: () => Promise<void>;
 };
 
 const Ctx = createContext<AuthCtx | null>(null);
@@ -148,9 +149,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) console.error("Não foi possível encerrar a sessão:", error.message);
   }, []);
 
+  const excluirConta = useCallback(async () => {
+    const { error } = await supabase.rpc("proaf_excluir_minha_conta");
+    if (error) throw new Error(mensagemErro(error));
+    await supabase.auth.signOut({ scope: "local" });
+    setAluno(null);
+  }, []);
+
   const valor = useMemo(
-    () => ({ aluno, pronto, entrar, cadastrar, sair }),
-    [aluno, pronto, entrar, cadastrar, sair],
+    () => ({ aluno, pronto, entrar, cadastrar, sair, excluirConta }),
+    [aluno, pronto, entrar, cadastrar, sair, excluirConta],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }
