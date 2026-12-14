@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/app-shell";
-import { Hash, IdCard, Mail } from "lucide-react";
+import { BookOpen, GraduationCap, Hash, IdCard, Mail } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useDados } from "@/lib/data";
 import { classificarImc, fmtNum } from "@/lib/testes";
@@ -72,6 +72,12 @@ function PerfilConteudo() {
             <Info icon={Mail} label="E-mail institucional" value={aluno.email} />
             <Info icon={Hash} label="Matrícula" value={aluno.matricula || "Não informada"} />
             <Info icon={IdCard} label="CPF" value={cpfOculto(aluno.cpf)} />
+            <Info icon={BookOpen} label="Curso" value={aluno.curso || "Não informado"} />
+            <Info
+              icon={GraduationCap}
+              label="Ano do ensino médio"
+              value={aluno.ano ? `${aluno.ano}º ano` : "Não informado"}
+            />
           </div>
 
           <div className="mt-8 border-t border-border pt-6">

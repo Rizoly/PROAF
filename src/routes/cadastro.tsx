@@ -1,11 +1,26 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { CheckCircle2, Eye, EyeOff, Hash, IdCard, Lock, Mail, User, UserPlus, X } from "lucide-react";
+import {
+  BookOpen,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  Hash,
+  IdCard,
+  Lock,
+  Mail,
+  User,
+  UserPlus,
+  X,
+} from "lucide-react";
 import { AuthLayout } from "@/components/auth-layout";
 import { AuthField } from "@/components/auth-field";
 import { EmailStatus } from "@/components/email-status";
 import { useAuth } from "@/lib/auth";
 import { ALUNO_DOMAIN, cpfValido, maskCpf, matriculaValida, tipoDoEmail } from "@/lib/validators";
+
+const CURSOS = ["Administração", "Agropecuária", "Alimentos", "Informática"] as const;
 
 export const Route = createFileRoute("/cadastro")({
   head: () => ({ meta: [{ title: "Criar conta · PROAF | IFFar" }, { name: "description", content: "Cadastre-se no PROAF com seu e-mail institucional de aluno." }] }),
@@ -19,6 +34,8 @@ function Cadastro() {
   const [email, setEmail] = useState("");
   const [cpf, setCpf] = useState("");
   const [matricula, setMatricula] = useState("");
+  const [curso, setCurso] = useState("");
+  const [ano, setAno] = useState("");
   const [senha, setSenha] = useState("");
   const [confirmar, setConfirmar] = useState("");
   const [ver, setVer] = useState(false);
@@ -36,6 +53,8 @@ function Cadastro() {
     email: tipo === "aluno" ? null : tipo === "servidor" ? "Professores e administradores ainda não podem se cadastrar." : `Use seu e-mail institucional de aluno (${ALUNO_DOMAIN}).`,
     cpf: cpfValido(cpf) ? null : "Informe um CPF válido.",
     matricula: matriculaValida(matricula) ? null : "Informe sua matrícula (4 a 20 letras ou números).",
+    curso: CURSOS.includes(curso as (typeof CURSOS)[number]) ? null : "Selecione seu curso.",
+    ano: ano === "1" || ano === "2" || ano === "3" ? null : "Selecione o ano que está cursando.",
     senha: senha.length >= 6 ? null : "A senha deve ter pelo menos 6 caracteres.",
     confirmar: confirmar === senha ? null : "As senhas não são iguais.",
   };
@@ -46,7 +65,17 @@ function Cadastro() {
     if (Object.values(erros).some(Boolean)) return;
     setSalvando(true);
     try {
-      const resultado = await cadastrar({ nome: nome.trim().replace(/\s+/g, " "), email, cpf: maskCpf(cpf), matricula: matricula.trim() }, senha);
+      const resultado = await cadastrar(
+        {
+          nome: nome.trim().replace(/\s+/g, " "),
+          email,
+          cpf: maskCpf(cpf),
+          matricula: matricula.trim(),
+          curso,
+          ano: Number(ano) as 1 | 2 | 3,
+        },
+        senha,
+      );
       if (resultado.erro) setErroCadastro(resultado.erro);
       else if (resultado.aguardandoConfirmacao) { setEmailCadastrado(email.trim().toLowerCase()); setConfirmacaoPendente(true); }
     } catch { setErroCadastro("Não foi possível criar a conta. Confira sua conexão e tente novamente."); }
@@ -65,6 +94,56 @@ function Cadastro() {
         <div className="sm:col-span-2"><AuthField id="email" label="E-mail institucional" icon={Mail} type="email" inputMode="email" autoComplete="username" placeholder={`seu.nome${ALUNO_DOMAIN}`} value={email} onChange={setEmail} error={tipo === "servidor" ? null : mostrar("email")} /><EmailStatus email={email} /></div>
         <AuthField id="cpf" label="CPF" icon={IdCard} inputMode="numeric" placeholder="000.000.000-00" maxLength={14} value={cpf} onChange={v => setCpf(maskCpf(v))} error={mostrar("cpf")} />
         <AuthField id="matricula" label="Matrícula" icon={Hash} placeholder="Sua matrícula" maxLength={20} value={matricula} onChange={setMatricula} error={mostrar("matricula")} />
+        <div>
+          <label htmlFor="curso" className="mb-1.5 block text-xs font-medium text-foreground">Curso</label>
+          <div className="relative">
+            <BookOpen className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <select
+              id="curso"
+              value={curso}
+              onChange={(e) => setCurso(e.target.value)}
+              aria-invalid={mostrar("curso") ? true : undefined}
+              aria-describedby={mostrar("curso") ? "curso-erro" : undefined}
+              className={`h-11 w-full appearance-none rounded-lg border bg-background pl-10 pr-3.5 text-sm text-foreground outline-none transition focus:ring-4 ${mostrar("curso") ? "border-destructive focus:border-destructive focus:ring-destructive/15" : "border-input focus:border-primary focus:ring-primary/15"}`}
+            >
+              <option value="">Selecione seu curso</option>
+              {CURSOS.map((opcao) => (
+                <option key={opcao} value={opcao}>
+                  {opcao}
+                </option>
+              ))}
+            </select>
+          </div>
+          {mostrar("curso") && (
+            <p id="curso-erro" className="mt-1.5 text-xs text-destructive">
+              {mostrar("curso")}
+            </p>
+          )}
+        </div>
+        <div>
+          <label htmlFor="ano" className="mb-1.5 block text-xs font-medium text-foreground">Ano do ensino médio</label>
+          <div className="relative">
+            <GraduationCap className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <select
+              id="ano"
+              value={ano}
+              onChange={(e) => setAno(e.target.value)}
+              aria-invalid={mostrar("ano") ? true : undefined}
+              aria-describedby={mostrar("ano") ? "ano-erro" : undefined}
+              className={`h-11 w-full appearance-none rounded-lg border bg-background pl-10 pr-3.5 text-sm text-foreground outline-none transition focus:ring-4 ${mostrar("ano") ? "border-destructive focus:border-destructive focus:ring-destructive/15" : "border-input focus:border-primary focus:ring-primary/15"}`}
+            >
+              <option value="">Selecione o ano</option>
+              <option value="1">1º ano</option>
+              <option value="2">2º ano</option>
+              <option value="3">3º ano</option>
+            </select>
+          </div>
+          {mostrar("ano") && (
+            <p id="ano-erro" className="mt-1.5 text-xs text-destructive">
+              {mostrar("ano")}
+            </p>
+          )}
+        </div>
         <AuthField id="senha" label="Senha" icon={Lock} type={ver ? "text" : "password"} autoComplete="new-password" placeholder="Mínimo de 6 caracteres" value={senha} onChange={setSenha} error={mostrar("senha")} right={olho} />
         <div><AuthField id="confirmar" label="Confirmar senha" icon={Lock} type={ver ? "text" : "password"} autoComplete="new-password" placeholder="Repita a senha" value={confirmar} onChange={setConfirmar} error={mostrar("confirmar")} />{confirmar && confirmar === senha && senha.length >= 6 && <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-success"><CheckCircle2 className="h-3.5 w-3.5" />As senhas conferem.</p>}</div>
         <div className="sm:col-span-2"><button type="submit" disabled={tipo === "servidor" || salvando} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover disabled:opacity-50"><UserPlus className="h-4 w-4" />{salvando ? "Criando conta…" : "Criar conta"}</button></div>

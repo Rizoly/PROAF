@@ -11,12 +11,15 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 
 export type Papel = "aluno" | "professor" | "admin";
+export type AnoEnsinoMedio = 1 | 2 | 3;
 export type Aluno = {
   id: string;
   nome: string;
   email: string;
   cpf: string;
   matricula: string;
+  curso: string;
+  ano: AnoEnsinoMedio | null;
   papel: Papel;
 };
 
@@ -42,6 +45,8 @@ function perfilBasico(user: User): Aluno {
     email: user.email ?? "",
     cpf: typeof meta.cpf === "string" ? meta.cpf : "",
     matricula: typeof meta.matricula === "string" ? meta.matricula : "",
+    curso: typeof meta.curso === "string" ? meta.curso : "",
+    ano: meta.ano === 1 || meta.ano === 2 || meta.ano === 3 ? meta.ano : null,
     papel: "aluno",
   };
 }
@@ -73,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const fallback = perfilBasico(user);
     const { data, error } = await supabase
       .from("profiles")
-      .select("nome, cpf, matricula, papel")
+      .select("nome, cpf, matricula, curso, ano, papel")
       .eq("id", user.id)
       .maybeSingle();
 
@@ -139,7 +144,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email: dados.email.trim().toLowerCase(),
       password: senha,
       options: {
-        data: { nome: dados.nome, cpf: dados.cpf, matricula: dados.matricula },
+        data: {
+          nome: dados.nome,
+          cpf: dados.cpf,
+          matricula: dados.matricula,
+          curso: dados.curso,
+          ano: dados.ano,
+        },
         emailRedirectTo: typeof window !== "undefined" ? `${window.location.origin}/` : undefined,
       },
     });
