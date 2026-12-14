@@ -98,23 +98,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queueMicrotask(() => void carregarPerfil(session?.user ?? null));
     });
 
-    // Links de confirmação podem retornar à aplicação com tokens no fragmento da URL.
-    // Após o Supabase estabelecer a sessão, limpe o fragmento e abra o painel inicial.
+    // Confirmação pode voltar com tokens no fragmento ou com um PKCE code na query.
     const concluirConfirmacaoEmail = async () => {
       if (typeof window === "undefined") return;
+      const url = new URL(window.location.href);
       const hash = new URLSearchParams(window.location.hash.slice(1));
-      const tipo = hash.get("type");
       const accessToken = hash.get("access_token");
       const refreshToken = hash.get("refresh_token");
-      if (tipo !== "signup" || !accessToken || !refreshToken) return;
+      const code = url.searchParams.get("code");
+      const type = hash.get("type") ?? url.searchParams.get("type");
+      if (type !== "signup" && !code && !accessToken) return;
 
-      const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
-      if (error) {
-        console.error("Não foi possível concluir a confirmação de e-mail:", error.message);
+      const result = code
+        ? await supabase.auth.exchangeCodeForSession(code)
+        : accessToken && refreshToken
+          ? await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken })
+          : { error: new Error("O link de confirmação não contém uma sessão válida.") };
+      if (result.error) {
+        console.error("Não foi possível concluir a confirmação de e-mail:", result.error.message);
         return;
       }
-      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-      window.location.replace("/");
+      window.history.replaceState(window.history.state, "", "/");
+      window.location.assign("/");
     };
 
     void concluirConfirmacaoEmail();
@@ -135,6 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password: senha,
       options: {
         data: { nome: dados.nome, cpf: dados.cpf, matricula: dados.matricula },
+        emailRedirectTo: typeof window !== "undefined" ? `${window.location.origin}/` : undefined,
       },
     });
     if (error) return { erro: mensagemErro(error) };
