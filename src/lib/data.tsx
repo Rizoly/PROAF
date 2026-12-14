@@ -8,8 +8,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { gravarJSON, lerJSON, removerChave, useAuth } from "./auth";
-import { calcularImc, type TesteId } from "./testes";
+import { useAuth } from "./auth";
+import { supabase } from "./supabase";
+import { type TesteId } from "./testes";
 
 export type Medida = { id: string; data: string; pesoKg: number; alturaCm: number; imc: number };
 export type Avaliacao = {
@@ -19,89 +20,161 @@ export type Avaliacao = {
   observacoes: string;
 };
 
-type Estado = { medidas: Medida[]; avaliacoes: Avaliacao[] };
-const VAZIO: Estado = { medidas: [], avaliacoes: [] };
-
 type DadosCtx = {
-  /** Sempre ordenadas da mais antiga para a mais recente. */
   medidas: Medida[];
   avaliacoes: Avaliacao[];
-  adicionarMedida: (m: { data: string; pesoKg: number; alturaCm: number }) => void;
-  adicionarAvaliacao: (a: Omit<Avaliacao, "id">) => void;
-  limparDados: () => void;
+  carregando: boolean;
+  erro: string | null;
+  adicionarMedida: (m: { data: string; pesoKg: number; alturaCm: number }) => Promise<void>;
+  adicionarAvaliacao: (a: Omit<Avaliacao, "id">) => Promise<void>;
+  limparDados: () => Promise<void>;
 };
 
-const chaveDados = (email: string) => `proaf:dados:${email}`;
 const Ctx = createContext<DadosCtx | null>(null);
 
-function novoId() {
-  return typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+function mensagem(error: { message: string }) {
+  return error.message || "Não foi possível acessar os dados no Supabase.";
 }
 
-function ordenar<T extends { data: string }>(lista: T[]) {
-  return [...lista].sort((a, b) => a.data.localeCompare(b.data));
-}
-
-/**
- * PROTÓTIPO: tudo começa zerado e é guardado no localStorage, separado por e-mail.
- * Quando houver banco de dados, este arquivo é o único que precisa trocar.
- */
 export function DadosProvider({ children }: { children: ReactNode }) {
-  const { aluno } = useAuth();
-  const email = aluno?.email ?? null;
-  const [estado, setEstado] = useState<Estado>(VAZIO);
-  const ref = useRef<Estado>(VAZIO);
+  const { aluno, pronto: authPronto } = useAuth();
+  const userId = aluno?.id ?? null;
+  const [medidas, setMedidas] = useState<Medida[]>([]);
+  const [avaliacoes, setAvaliacoes] = useState<Avaliacao[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
+  const carregamentoAtual = useRef(0);
+
+  const carregar = useCallback(async (id: string, requisicao: number) => {
+    setCarregando(true);
+    setErro(null);
+    const [medidasResult, avaliacoesResult] = await Promise.all([
+      supabase
+        .from("medidas")
+        .select("id, data, peso_kg, altura_cm, imc")
+        .eq("user_id", id)
+        .order("data", { ascending: true }),
+      supabase
+        .from("avaliacoes")
+        .select("id, data, resultados, observacoes")
+        .eq("user_id", id)
+        .order("data", { ascending: true }),
+    ]);
+
+    if (requisicao !== carregamentoAtual.current) return;
+
+    if (medidasResult.error || avaliacoesResult.error) {
+      const problema = medidasResult.error ?? avaliacoesResult.error;
+      setErro(mensagem(problema));
+      setMedidas([]);
+      setAvaliacoes([]);
+      setCarregando(false);
+      return;
+    }
+
+    setMedidas(
+      medidasResult.data.map((m) => ({
+        id: m.id,
+        data: m.data,
+        pesoKg: Number(m.peso_kg),
+        alturaCm: Number(m.altura_cm),
+        imc: Number(m.imc),
+      })),
+    );
+    setAvaliacoes(
+      avaliacoesResult.data.map((a) => ({
+        id: a.id,
+        data: a.data,
+        resultados: a.resultados as Partial<Record<TesteId, number>>,
+        observacoes: a.observacoes,
+      })),
+    );
+    setCarregando(false);
+  }, []);
 
   useEffect(() => {
-    const salvo = email ? lerJSON<Estado>(chaveDados(email)) : null;
-    const inicial = salvo
-      ? { medidas: salvo.medidas ?? [], avaliacoes: salvo.avaliacoes ?? [] }
-      : VAZIO;
-    ref.current = inicial;
-    setEstado(inicial);
-  }, [email]);
+    if (!authPronto) return;
+    const requisicao = ++carregamentoAtual.current;
+    setMedidas([]);
+    setAvaliacoes([]);
+    setErro(null);
+    if (!userId) {
+      setCarregando(false);
+      return;
+    }
 
-  const aplicar = useCallback(
-    (proximo: Estado) => {
-      ref.current = proximo;
-      setEstado(proximo);
-      if (email) gravarJSON(chaveDados(email), proximo);
-    },
-    [email],
-  );
+    void carregar(userId, requisicao);
+    return () => {
+      ++carregamentoAtual.current;
+    };
+  }, [authPronto, userId, carregar]);
 
   const adicionarMedida = useCallback<DadosCtx["adicionarMedida"]>(
-    (m) => {
-      const nova: Medida = { id: novoId(), ...m, imc: calcularImc(m.pesoKg, m.alturaCm) };
-      aplicar({ ...ref.current, medidas: [...ref.current.medidas, nova] });
+    async (m) => {
+      if (!userId) throw new Error("Entre na sua conta antes de salvar uma medida.");
+      const { data, error: insertError } = await supabase
+        .from("medidas")
+        .insert({ user_id: userId, data: m.data, peso_kg: m.pesoKg, altura_cm: m.alturaCm })
+        .select("id, data, peso_kg, altura_cm, imc")
+        .single();
+      if (insertError) throw new Error(mensagem(insertError));
+      setMedidas((atuais) =>
+        [...atuais, {
+          id: data.id,
+          data: data.data,
+          pesoKg: Number(data.peso_kg),
+          alturaCm: Number(data.altura_cm),
+          imc: Number(data.imc),
+        }].sort((a, b) => a.data.localeCompare(b.data)),
+      );
+      setErro(null);
     },
-    [aplicar],
+    [userId],
   );
 
   const adicionarAvaliacao = useCallback<DadosCtx["adicionarAvaliacao"]>(
-    (a) => {
-      aplicar({ ...ref.current, avaliacoes: [...ref.current.avaliacoes, { id: novoId(), ...a }] });
+    async (a) => {
+      if (!userId) throw new Error("Entre na sua conta antes de salvar uma avaliação.");
+      const { data, error: insertError } = await supabase
+        .from("avaliacoes")
+        .insert({
+          user_id: userId,
+          data: a.data,
+          resultados: a.resultados,
+          observacoes: a.observacoes,
+        })
+        .select("id, data, resultados, observacoes")
+        .single();
+      if (insertError) throw new Error(mensagem(insertError));
+      setAvaliacoes((atuais) =>
+        [...atuais, {
+          id: data.id,
+          data: data.data,
+          resultados: data.resultados as Partial<Record<TesteId, number>>,
+          observacoes: data.observacoes,
+        }].sort((x, y) => x.data.localeCompare(y.data)),
+      );
+      setErro(null);
     },
-    [aplicar],
+    [userId],
   );
 
-  const limparDados = useCallback(() => {
-    if (email) removerChave(chaveDados(email));
-    ref.current = VAZIO;
-    setEstado(VAZIO);
-  }, [email]);
+  const limparDados = useCallback(async () => {
+    if (!userId) return;
+    const [medidasResult, avaliacoesResult] = await Promise.all([
+      supabase.from("medidas").delete().eq("user_id", userId),
+      supabase.from("avaliacoes").delete().eq("user_id", userId),
+    ]);
+    const problema = medidasResult.error ?? avaliacoesResult.error;
+    if (problema) throw new Error(mensagem(problema));
+    setMedidas([]);
+    setAvaliacoes([]);
+    setErro(null);
+  }, [userId]);
 
-  const valor = useMemo<DadosCtx>(
-    () => ({
-      medidas: ordenar(estado.medidas),
-      avaliacoes: ordenar(estado.avaliacoes),
-      adicionarMedida,
-      adicionarAvaliacao,
-      limparDados,
-    }),
-    [estado, adicionarMedida, adicionarAvaliacao, limparDados],
+  const valor = useMemo(
+    () => ({ medidas, avaliacoes, carregando, erro, adicionarMedida, adicionarAvaliacao, limparDados }),
+    [medidas, avaliacoes, carregando, erro, adicionarMedida, adicionarAvaliacao, limparDados],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

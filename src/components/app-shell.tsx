@@ -13,6 +13,7 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
+import { useDados } from "@/lib/data";
 import { iniciais } from "@/lib/validators";
 
 const nav = [
@@ -91,6 +92,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 export function AppShell({ children, title }: { children: ReactNode; title?: string }) {
   const [open, setOpen] = useState(false);
   const { aluno, pronto } = useAuth();
+  const { carregando: carregandoDados, erro: erroDados } = useDados();
   const navigate = useNavigate();
 
   // área restrita: sem sessão, volta para o login
@@ -158,6 +160,16 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
         </header>
 
         <main className="mx-auto max-w-7xl px-4 py-6 lg:px-8 lg:py-8 animate-in fade-in duration-300">
+          {carregandoDados && (
+            <p role="status" className="mb-4 text-xs text-muted-foreground">
+              Carregando seus registros…
+            </p>
+          )}
+          {erroDados && (
+            <p role="alert" className="mb-4 rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+              Não foi possível carregar seus dados: {erroDados}
+            </p>
+          )}
           {children}
         </main>
       </div>

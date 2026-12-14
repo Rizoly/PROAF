@@ -25,6 +25,8 @@ function WeightHeight() {
   const [altura, setAltura] = useState("");
   const [data, setData] = useState(hojeISO());
   const [saved, setSaved] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [salvando, setSalvando] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -45,14 +47,22 @@ function WeightHeight() {
   );
   const info = imc ? classificarImc(imc) : null;
 
-  function salvar() {
+  async function salvar() {
     if (!pesoOk || !alturaOk || !data) return;
-    adicionarMedida({ data, pesoKg: p, alturaCm: a });
-    setPeso("");
-    setAltura("");
-    setSaved(true);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setSaved(false), 3500);
+    setErro(null);
+    setSalvando(true);
+    try {
+      await adicionarMedida({ data, pesoKg: p, alturaCm: a });
+      setPeso("");
+      setAltura("");
+      setSaved(true);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => setSaved(false), 3500);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível salvar a medida.");
+    } finally {
+      setSalvando(false);
+    }
   }
 
   const recentes = [...medidas].reverse();
@@ -73,6 +83,11 @@ function WeightHeight() {
         >
           <CheckCircle2 className="h-4 w-4" />
           Medida salva. Já aparece no dashboard e no histórico.
+        </div>
+      )}
+      {erro && (
+        <div role="alert" className="mb-4 rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          {erro}
         </div>
       )}
 
@@ -139,6 +154,7 @@ function WeightHeight() {
             <button
               type="button"
               onClick={salvar}
+              disabled={salvando}
               disabled={imc == null || !data}
               className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary-hover hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:shadow-sm disabled:active:scale-100"
             >

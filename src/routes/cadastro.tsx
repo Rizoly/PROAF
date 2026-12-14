@@ -31,6 +31,9 @@ function Cadastro() {
   const [confirmar, setConfirmar] = useState("");
   const [ver, setVer] = useState(false);
   const [tentou, setTentou] = useState(false);
+  const [erroCadastro, setErroCadastro] = useState<string | null>(null);
+  const [confirmacaoPendente, setConfirmacaoPendente] = useState(false);
+  const [salvando, setSalvando] = useState(false);
   const tipo = tipoDoEmail(email);
 
   useEffect(() => {
@@ -57,16 +60,30 @@ function Cadastro() {
   };
   const mostrar = (campo: keyof typeof erros) => (tentou ? erros[campo] : null);
 
-  function enviar(e: FormEvent) {
+  async function enviar(e: FormEvent) {
     e.preventDefault();
     setTentou(true);
+    setErroCadastro(null);
+    setConfirmacaoPendente(false);
     if (Object.values(erros).some(Boolean)) return;
-    cadastrar({
-      nome: nome.trim().replace(/\s+/g, " "),
-      email,
-      cpf: maskCpf(cpf),
-      matricula: matricula.trim(),
-    });
+    setSalvando(true);
+    try {
+      const resultado = await cadastrar(
+        {
+          nome: nome.trim().replace(/\s+/g, " "),
+          email,
+          cpf: maskCpf(cpf),
+          matricula: matricula.trim(),
+        },
+        senha,
+      );
+      if (resultado.erro) setErroCadastro(resultado.erro);
+      else if (resultado.aguardandoConfirmacao) setConfirmacaoPendente(true);
+    } catch {
+      setErroCadastro("Não foi possível criar a conta. Confira sua conexão e tente novamente.");
+    } finally {
+      setSalvando(false);
+    }
   }
 
   const olho = (
@@ -88,6 +105,17 @@ function Cadastro() {
       <p className="mt-1 text-center text-sm text-muted-foreground">
         Use os mesmos dados que você já tem no IFFar.
       </p>
+
+      {erroCadastro && (
+        <p role="alert" className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          {erroCadastro}
+        </p>
+      )}
+      {confirmacaoPendente && (
+        <p role="status" className="mt-4 rounded-lg bg-success/10 px-3 py-2 text-xs text-success">
+          Conta criada. Confira seu e-mail e confirme o cadastro antes de entrar.
+        </p>
+      )}
 
       <form onSubmit={enviar} noValidate className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
@@ -178,11 +206,11 @@ function Cadastro() {
         <div className="sm:col-span-2">
           <button
             type="submit"
-            disabled={tipo === "servidor"}
+            disabled={tipo === "servidor" || salvando}
             className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:shadow-sm disabled:active:scale-100"
           >
             <UserPlus className="h-4 w-4" />
-            Criar conta
+            {salvando ? "Criando conta…" : "Criar conta"}
           </button>
         </div>
       </form>

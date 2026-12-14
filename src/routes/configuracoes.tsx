@@ -30,13 +30,15 @@ function Settings() {
   const { aluno, sair } = useAuth();
   const { limparDados, medidas, avaliacoes } = useDados();
   const [confirmando, setConfirmando] = useState(false);
+  const [apagando, setApagando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   const total = medidas.length + avaliacoes.length;
 
   return (
     <AppShell title="Configurações">
       <div className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight">Configurações</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Sua conta e os dados deste protótipo.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Sua conta e seus dados do PROAF.</p>
       </div>
 
       <div className="space-y-6">
@@ -58,21 +60,30 @@ function Settings() {
         </section>
 
         <section className="card-surface p-6">
-          <h2 className="mb-2 text-base font-semibold">Dados do protótipo</h2>
+          <h2 className="mb-2 text-base font-semibold">Dados registrados</h2>
           <Row
             title="Apagar meus dados"
-            desc={`Seus dados ficam salvos só neste navegador (${total} ${total === 1 ? "registro" : "registros"} agora). Apagar deixa tudo zerado de novo.`}
+            desc={`Apaga suas medidas e avaliações salvas na conta (${total} ${total === 1 ? "registro" : "registros"} agora).`}
           >
             {confirmando ? (
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => {
-                    limparDados();
-                    setConfirmando(false);
+                  disabled={apagando}
+                  onClick={async () => {
+                    setApagando(true);
+                    setErro(null);
+                    try {
+                      await limparDados();
+                      setConfirmando(false);
+                    } catch (e) {
+                      setErro(e instanceof Error ? e.message : "Não foi possível apagar os dados.");
+                    } finally {
+                      setApagando(false);
+                    }
                   }}
                   className="rounded-lg bg-destructive px-3 py-1.5 text-xs font-medium text-destructive-foreground"
                 >
-                  Sim, apagar
+                  {apagando ? "Apagando…" : "Sim, apagar"}
                 </button>
                 <button
                   onClick={() => setConfirmando(false)}
@@ -91,6 +102,7 @@ function Settings() {
               </button>
             )}
           </Row>
+          {erro && <p role="alert" className="mt-3 text-xs text-destructive">{erro}</p>}
         </section>
       </div>
     </AppShell>

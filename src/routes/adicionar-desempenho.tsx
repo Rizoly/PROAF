@@ -49,7 +49,7 @@ function AddPerformance() {
     setErro(null);
   }
 
-  function enviar(e: FormEvent) {
+  async function enviar(e: FormEvent) {
     e.preventDefault();
     setErro(null);
     if (!data) {
@@ -71,11 +71,15 @@ function AddPerformance() {
       setErro("Preencha pelo menos um teste para salvar a avaliação.");
       return;
     }
-    adicionarAvaliacao({ data, resultados, observacoes: obs.trim() });
-    limpar();
-    setSaved(true);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setSaved(false), 3500);
+    try {
+      await adicionarAvaliacao({ data, resultados, observacoes: obs.trim() });
+      limpar();
+      setSaved(true);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => setSaved(false), 3500);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível salvar a avaliação.");
+    }
   }
 
   return (

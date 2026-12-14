@@ -24,6 +24,7 @@ function Login() {
   const [senha, setSenha] = useState("");
   const [ver, setVer] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [entrando, setEntrando] = useState(false);
   const tipo = tipoDoEmail(email);
 
   // depois que a sessão é criada (ou já existia), segue para o painel
@@ -31,7 +32,7 @@ function Login() {
     if (pronto && aluno) navigate({ to: "/" });
   }, [pronto, aluno, navigate]);
 
-  function enviar(e: FormEvent) {
+  async function enviar(e: FormEvent) {
     e.preventDefault();
     setErro(null);
     if (tipo === "servidor") return; // o aviso já está na tela
@@ -43,7 +44,15 @@ function Login() {
       setErro("A senha deve ter pelo menos 6 caracteres.");
       return;
     }
-    entrar(email);
+    setEntrando(true);
+    try {
+      const resultado = await entrar(email, senha);
+      if (resultado.erro) setErro(resultado.erro);
+    } catch {
+      setErro("Não foi possível entrar. Confira sua conexão e tente novamente.");
+    } finally {
+      setEntrando(false);
+    }
   }
 
   return (
@@ -104,11 +113,11 @@ function Login() {
 
         <button
           type="submit"
-          disabled={tipo === "servidor"}
+          disabled={tipo === "servidor" || entrando}
           className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:shadow-sm disabled:active:scale-100"
         >
           <LogIn className="h-4 w-4" />
-          Entrar
+          {entrando ? "Entrando…" : "Entrar"}
         </button>
       </form>
 
