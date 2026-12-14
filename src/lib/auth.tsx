@@ -47,7 +47,7 @@ function perfilBasico(user: User): Aluno {
 
 function mensagemErro(error: { message: string; code?: string }) {
   if (error.code === "invalid_credentials") return "E-mail ou senha incorretos.";
-  if (error.code === "user_already_exists") return "Já existe uma conta com esse e-mail.";
+  if (error.code === "user_already_exists" || error.code === "email_exists" || /already registered|user already registered|email.*already/i.test(error.message)) return "Este e-mail já está cadastrado. Entre na sua conta ou use outro e-mail.";
   if (error.code === "23505") return "Este CPF ou matrícula já está cadastrado.";
   if (error.message.toLowerCase().includes("email not confirmed")) {
     return "Confirme seu e-mail antes de entrar.";
