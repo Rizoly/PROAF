@@ -282,7 +282,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const sair = useCallback(async () => {
-    const { error } = await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut({ scope: "local" });
     if (error) console.error("Não foi possível encerrar a sessão:", error.message);
   }, []);
 

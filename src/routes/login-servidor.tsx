@@ -32,10 +32,14 @@ function LoginServidor() {
   const emailAceito = tipo === "servidor" || emailGmail;
 
   useEffect(() => {
-    if (pronto && aluno && !entrando) {
-      navigate({ to: aluno.papel === "aluno" ? "/" : "/painel-servidor" });
+    if (!pronto || !aluno || entrando) return;
+    if (aluno.papel === "aluno") {
+      // Uma sessão antiga de aluno não pode impedir a troca para a conta de servidor.
+      void sair();
+      return;
     }
-  }, [pronto, aluno, entrando, navigate]);
+    navigate({ to: "/painel-servidor" });
+  }, [pronto, aluno, entrando, sair, navigate]);
 
   async function enviar(event: FormEvent) {
     event.preventDefault();
