@@ -149,15 +149,26 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
 
           {title && <div className="text-sm font-semibold text-foreground">{title}</div>}
 
-          <div className="ml-auto flex items-center gap-3 rounded-full border border-border py-1 pl-1 pr-4">
+          <Link
+            to="/perfil"
+            aria-label="Abrir meu perfil"
+            title="Meu perfil"
+            className="ml-auto flex items-center gap-3 rounded-full border border-border py-1 pl-1 pr-4 transition hover:border-primary/40 hover:bg-muted/50"
+          >
             <div className="grid h-8 w-8 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary">
               {iniciais(aluno.nome)}
             </div>
             <div className="hidden text-left leading-tight sm:block">
               <div className="max-w-48 truncate text-xs font-semibold">{aluno.nome}</div>
-              <div className="text-[10px] text-muted-foreground">Aluno · IFFar</div>
+              <div className="text-[10px] text-muted-foreground">
+                {aluno.papel === "aluno"
+                  ? "Aluno · IFFar"
+                  : aluno.papel === "admin"
+                    ? "Administrador"
+                    : "Professor"}
+              </div>
             </div>
-          </div>
+          </Link>
         </header>
 
         <main className="mx-auto max-w-7xl px-4 py-6 lg:px-8 lg:py-8 animate-in fade-in duration-300">
@@ -167,7 +178,10 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
             </p>
           )}
           {erroDados && (
-            <p role="alert" className="mb-4 rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            <p
+              role="alert"
+              className="mb-4 rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+            >
               Não foi possível carregar seus dados: {erroDados}
             </p>
           )}
