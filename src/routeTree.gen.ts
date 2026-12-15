@@ -12,9 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdicionarDesempenhoRouteImport } from './routes/adicionar-desempenho'
 import { Route as CadastroRouteImport } from './routes/cadastro'
+import { Route as CadastroServidorRouteImport } from './routes/cadastro-servidor'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as HistoricoRouteImport } from './routes/historico'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as LoginServidorRouteImport } from './routes/login-servidor'
+import { Route as PainelServidorRouteImport } from './routes/painel-servidor'
 import { Route as PerfilRouteImport } from './routes/perfil'
 import { Route as PesoAlturaRouteImport } from './routes/peso-altura'
 
@@ -33,6 +36,11 @@ const CadastroRoute = CadastroRouteImport.update({
   path: '/cadastro',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CadastroServidorRoute = CadastroServidorRouteImport.update({
+  id: '/cadastro-servidor',
+  path: '/cadastro-servidor',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConfiguracoesRoute = ConfiguracoesRouteImport.update({
   id: '/configuracoes',
   path: '/configuracoes',
@@ -46,6 +54,16 @@ const HistoricoRoute = HistoricoRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginServidorRoute = LoginServidorRouteImport.update({
+  id: '/login-servidor',
+  path: '/login-servidor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PainelServidorRoute = PainelServidorRouteImport.update({
+  id: '/painel-servidor',
+  path: '/painel-servidor',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PerfilRoute = PerfilRouteImport.update({
@@ -63,9 +81,12 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/adicionar-desempenho': typeof AdicionarDesempenhoRoute
   '/cadastro': typeof CadastroRoute
+  '/cadastro-servidor': typeof CadastroServidorRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/historico': typeof HistoricoRoute
   '/login': typeof LoginRoute
+  '/login-servidor': typeof LoginServidorRoute
+  '/painel-servidor': typeof PainelServidorRoute
   '/perfil': typeof PerfilRoute
   '/peso-altura': typeof PesoAlturaRoute
 }
@@ -73,9 +94,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/adicionar-desempenho': typeof AdicionarDesempenhoRoute
   '/cadastro': typeof CadastroRoute
+  '/cadastro-servidor': typeof CadastroServidorRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/historico': typeof HistoricoRoute
   '/login': typeof LoginRoute
+  '/login-servidor': typeof LoginServidorRoute
+  '/painel-servidor': typeof PainelServidorRoute
   '/perfil': typeof PerfilRoute
   '/peso-altura': typeof PesoAlturaRoute
 }
@@ -84,9 +108,12 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/adicionar-desempenho': typeof AdicionarDesempenhoRoute
   '/cadastro': typeof CadastroRoute
+  '/cadastro-servidor': typeof CadastroServidorRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/historico': typeof HistoricoRoute
   '/login': typeof LoginRoute
+  '/login-servidor': typeof LoginServidorRoute
+  '/painel-servidor': typeof PainelServidorRoute
   '/perfil': typeof PerfilRoute
   '/peso-altura': typeof PesoAlturaRoute
 }
@@ -96,9 +123,12 @@ export interface FileRouteTypes {
     | '/'
     | '/adicionar-desempenho'
     | '/cadastro'
+    | '/cadastro-servidor'
     | '/configuracoes'
     | '/historico'
     | '/login'
+    | '/login-servidor'
+    | '/painel-servidor'
     | '/perfil'
     | '/peso-altura'
   fileRoutesByTo: FileRoutesByTo
@@ -106,9 +136,12 @@ export interface FileRouteTypes {
     | '/'
     | '/adicionar-desempenho'
     | '/cadastro'
+    | '/cadastro-servidor'
     | '/configuracoes'
     | '/historico'
     | '/login'
+    | '/login-servidor'
+    | '/painel-servidor'
     | '/perfil'
     | '/peso-altura'
   id:
@@ -116,9 +149,12 @@ export interface FileRouteTypes {
     | '/'
     | '/adicionar-desempenho'
     | '/cadastro'
+    | '/cadastro-servidor'
     | '/configuracoes'
     | '/historico'
     | '/login'
+    | '/login-servidor'
+    | '/painel-servidor'
     | '/perfil'
     | '/peso-altura'
   fileRoutesById: FileRoutesById
@@ -127,9 +163,12 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdicionarDesempenhoRoute: typeof AdicionarDesempenhoRoute
   CadastroRoute: typeof CadastroRoute
+  CadastroServidorRoute: typeof CadastroServidorRoute
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   HistoricoRoute: typeof HistoricoRoute
   LoginRoute: typeof LoginRoute
+  LoginServidorRoute: typeof LoginServidorRoute
+  PainelServidorRoute: typeof PainelServidorRoute
   PerfilRoute: typeof PerfilRoute
   PesoAlturaRoute: typeof PesoAlturaRoute
 }
@@ -157,6 +196,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CadastroRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cadastro-servidor': {
+      id: '/cadastro-servidor'
+      path: '/cadastro-servidor'
+      fullPath: '/cadastro-servidor'
+      preLoaderRoute: typeof CadastroServidorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/configuracoes': {
       id: '/configuracoes'
       path: '/configuracoes'
@@ -176,6 +222,20 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login-servidor': {
+      id: '/login-servidor'
+      path: '/login-servidor'
+      fullPath: '/login-servidor'
+      preLoaderRoute: typeof LoginServidorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/painel-servidor': {
+      id: '/painel-servidor'
+      path: '/painel-servidor'
+      fullPath: '/painel-servidor'
+      preLoaderRoute: typeof PainelServidorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/perfil': {
@@ -199,9 +259,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdicionarDesempenhoRoute: AdicionarDesempenhoRoute,
   CadastroRoute: CadastroRoute,
+  CadastroServidorRoute: CadastroServidorRoute,
   ConfiguracoesRoute: ConfiguracoesRoute,
   HistoricoRoute: HistoricoRoute,
   LoginRoute: LoginRoute,
+  LoginServidorRoute: LoginServidorRoute,
+  PainelServidorRoute: PainelServidorRoute,
   PerfilRoute: PerfilRoute,
   PesoAlturaRoute: PesoAlturaRoute,
 }

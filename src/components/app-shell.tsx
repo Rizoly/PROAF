@@ -98,9 +98,10 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
   // área restrita: sem sessão, volta para o login
   useEffect(() => {
     if (pronto && !aluno) navigate({ to: "/login" });
+    else if (pronto && aluno && aluno.papel !== "aluno") navigate({ to: "/painel-servidor" });
   }, [pronto, aluno, navigate]);
 
-  if (!pronto || !aluno) {
+  if (!pronto || !aluno || aluno.papel !== "aluno") {
     return (
       <div className="grid min-h-screen place-items-center bg-background text-sm text-muted-foreground">
         Carregando…

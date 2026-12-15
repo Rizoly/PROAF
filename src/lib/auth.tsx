@@ -18,19 +18,24 @@ export type Aluno = {
   email: string;
   cpf: string;
   matricula: string;
+  turmaId: string | null;
   curso: string;
   ano: AnoEnsinoMedio | null;
   papel: Papel;
 };
 
-type DadosCadastro = Omit<Aluno, "id" | "papel">;
-type ResultadoAuth = { erro: string | null; aguardandoConfirmacao?: boolean };
+type DadosCadastro = Omit<Aluno, "id" | "papel" | "turmaId">;
+type DadosCadastroServidor = Pick<Aluno, "nome" | "email" | "cpf"> & {
+  papel: Extract<Papel, "professor" | "admin">;
+};
+type ResultadoAuth = { erro: string | null; aguardandoConfirmacao?: boolean; papel?: Papel };
 
 type AuthCtx = {
   aluno: Aluno | null;
   pronto: boolean;
   entrar: (email: string, senha: string) => Promise<ResultadoAuth>;
   cadastrar: (dados: DadosCadastro, senha: string) => Promise<ResultadoAuth>;
+  cadastrarServidor: (dados: DadosCadastroServidor, senha: string) => Promise<ResultadoAuth>;
   sair: () => Promise<void>;
   excluirConta: () => Promise<void>;
 };
@@ -45,6 +50,7 @@ function perfilBasico(user: User): Aluno {
     email: user.email ?? "",
     cpf: typeof meta.cpf === "string" ? meta.cpf : "",
     matricula: typeof meta.matricula === "string" ? meta.matricula : "",
+    turmaId: null,
     curso: typeof meta.curso === "string" ? meta.curso : "",
     ano: meta.ano === 1 || meta.ano === 2 || meta.ano === 3 ? meta.ano : null,
     papel: "aluno",
@@ -78,7 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const fallback = perfilBasico(user);
     const { data, error } = await supabase
       .from("profiles")
-      .select("nome, cpf, matricula, curso, ano, papel")
+      .select("nome, cpf, matricula, turma_id, papel, turma:turmas(curso, ano)")
       .eq("id", user.id)
       .maybeSingle();
 
@@ -87,9 +93,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const papel = data?.papel;
+    const turmaRelacao = data?.turma;
+    const turma = Array.isArray(turmaRelacao) ? turmaRelacao[0] : turmaRelacao;
     setAluno({
       ...fallback,
       ...(data ?? {}),
+      turmaId: typeof data?.turma_id === "string" ? data.turma_id : null,
+      curso: typeof turma?.curso === "string" ? turma.curso : fallback.curso,
+      ano: turma?.ano === 1 || turma?.ano === 2 || turma?.ano === 3 ? turma.ano : fallback.ano,
       papel: papel === "professor" || papel === "admin" ? papel : "aluno",
     });
     setPronto(true);
@@ -123,8 +134,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.error("Não foi possível concluir a confirmação de e-mail:", result.error.message);
         return;
       }
-      window.history.replaceState(window.history.state, "", "/");
-      window.location.assign("/");
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const { data: profile } = session?.user.id
+        ? await supabase
+            .from("profiles")
+            .select("papel")
+            .eq("id", session.user.id)
+            .maybeSingle()
+        : { data: null };
+      const destination =
+        profile?.papel === "professor" || profile?.papel === "admin" ? "/painel-servidor" : "/";
+      window.history.replaceState(window.history.state, "", destination);
+      window.location.assign(destination);
     };
 
     void concluirConfirmacaoEmail();
@@ -132,11 +155,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [carregarPerfil]);
 
   const entrar = useCallback<AuthCtx["entrar"]>(async (email, senha) => {
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
       password: senha,
     });
-    return { erro: error ? mensagemErro(error) : null };
+    if (error) return { erro: mensagemErro(error) };
+
+    const { data: perfil } = await supabase
+      .from("profiles")
+      .select("papel")
+      .eq("id", data.user.id)
+      .maybeSingle();
+    const papel: Papel =
+      perfil?.papel === "professor" || perfil?.papel === "admin" ? perfil.papel : "aluno";
+    return { erro: null, papel };
   }, []);
 
   const cadastrar = useCallback<AuthCtx["cadastrar"]>(async (dados, senha) => {
@@ -161,6 +193,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const cadastrarServidor = useCallback<AuthCtx["cadastrarServidor"]>(async (dados, senha) => {
+    const { data, error } = await supabase.auth.signUp({
+      email: dados.email.trim().toLowerCase(),
+      password: senha,
+      options: {
+        data: {
+          nome: dados.nome,
+          cpf: dados.cpf,
+          funcao: dados.papel,
+        },
+        emailRedirectTo: typeof window !== "undefined" ? window.location.origin : undefined,
+      },
+    });
+    if (error) return { erro: mensagemErro(error) };
+    return {
+      erro: null,
+      aguardandoConfirmacao: !data.session,
+      papel: dados.papel,
+    };
+  }, []);
+
   const sair = useCallback(async () => {
     const { error } = await supabase.auth.signOut();
     if (error) console.error("Não foi possível encerrar a sessão:", error.message);
@@ -174,8 +227,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const valor = useMemo(
-    () => ({ aluno, pronto, entrar, cadastrar, sair, excluirConta }),
-    [aluno, pronto, entrar, cadastrar, sair, excluirConta],
+    () => ({ aluno, pronto, entrar, cadastrar, cadastrarServidor, sair, excluirConta }),
+    [aluno, pronto, entrar, cadastrar, cadastrarServidor, sair, excluirConta],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

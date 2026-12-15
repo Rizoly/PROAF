@@ -1,4 +1,5 @@
 import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { ALUNO_DOMAIN, tipoDoEmail } from "@/lib/validators";
 
 /** Mostra, enquanto a pessoa digita, o que o PROAF entendeu pela terminação do e-mail. */
@@ -17,8 +18,8 @@ export function EmailStatus({ email }: { email: string }) {
       <div className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/15 px-3 py-2.5 text-xs text-foreground">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
-          <strong>Área de professores e administradores ainda não está disponível.</strong> Por
-          enquanto o PROAF atende apenas alunos.
+          <strong>Este e-mail é de servidor público.</strong> Acesse a área de professores e
+          administradores <Link to="/login-servidor" className="font-semibold text-primary underline">por aqui</Link>.
         </span>
       </div>
     );

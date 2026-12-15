@@ -46,13 +46,17 @@ function Cadastro() {
   const [salvando, setSalvando] = useState(false);
   const tipo = tipoDoEmail(email);
 
-  useEffect(() => { if (pronto && aluno) navigate({ to: "/" }); }, [pronto, aluno, navigate]);
+  useEffect(() => {
+    if (pronto && aluno) {
+      navigate({ to: aluno.papel === "aluno" ? "/" : "/painel-servidor" });
+    }
+  }, [pronto, aluno, navigate]);
 
   const erros = {
     nome: nome.trim().split(/\s+/).filter(Boolean).length >= 2 && nome.trim().length >= 5 ? null : "Informe seu nome completo.",
     email: tipo === "aluno" ? null : tipo === "servidor" ? "Professores e administradores ainda não podem se cadastrar." : `Use seu e-mail institucional de aluno (${ALUNO_DOMAIN}).`,
     cpf: cpfValido(cpf) ? null : "Informe um CPF válido.",
-    matricula: matriculaValida(matricula) ? null : "Informe sua matrícula (4 a 20 letras ou números).",
+    matricula: matriculaValida(matricula) ? null : "A matrícula deve ter exatamente 10 números.",
     curso: CURSOS.includes(curso as (typeof CURSOS)[number]) ? null : "Selecione seu curso.",
     ano: ano === "1" || ano === "2" || ano === "3" ? null : "Selecione o ano que está cursando.",
     senha: senha.length >= 6 ? null : "A senha deve ter pelo menos 6 caracteres.",
@@ -93,7 +97,17 @@ function Cadastro() {
         <div className="sm:col-span-2"><AuthField id="nome" label="Nome completo" icon={User} autoComplete="name" placeholder="Como consta na sua matrícula" value={nome} onChange={setNome} error={mostrar("nome")} autoFocus /></div>
         <div className="sm:col-span-2"><AuthField id="email" label="E-mail institucional" icon={Mail} type="email" inputMode="email" autoComplete="username" placeholder={`seu.nome${ALUNO_DOMAIN}`} value={email} onChange={setEmail} error={tipo === "servidor" ? null : mostrar("email")} /><EmailStatus email={email} /></div>
         <AuthField id="cpf" label="CPF" icon={IdCard} inputMode="numeric" placeholder="000.000.000-00" maxLength={14} value={cpf} onChange={v => setCpf(maskCpf(v))} error={mostrar("cpf")} />
-        <AuthField id="matricula" label="Matrícula" icon={Hash} placeholder="Sua matrícula" maxLength={20} value={matricula} onChange={setMatricula} error={mostrar("matricula")} />
+        <AuthField
+          id="matricula"
+          label="Matrícula"
+          icon={Hash}
+          inputMode="numeric"
+          placeholder="Digite os 10 números"
+          maxLength={10}
+          value={matricula}
+          onChange={(value) => setMatricula(value.replace(/\D/g, "").slice(0, 10))}
+          error={mostrar("matricula")}
+        />
         <div>
           <label htmlFor="curso" className="mb-1.5 block text-xs font-medium text-foreground">Curso</label>
           <div className="relative">

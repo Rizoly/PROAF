@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { Eye, EyeOff, Lock, LogIn, Mail } from "lucide-react";
+import { Eye, EyeOff, GraduationCap, Lock, LogIn, Mail } from "lucide-react";
 import { AuthLayout } from "@/components/auth-layout";
 import { AuthField } from "@/components/auth-field";
 import { EmailStatus } from "@/components/email-status";
@@ -29,7 +29,9 @@ function Login() {
 
   // depois que a sessão é criada (ou já existia), segue para o painel
   useEffect(() => {
-    if (pronto && aluno) navigate({ to: "/" });
+    if (pronto && aluno) {
+      navigate({ to: aluno.papel === "aluno" ? "/" : "/painel-servidor" });
+    }
   }, [pronto, aluno, navigate]);
 
   async function enviar(e: FormEvent) {
@@ -48,6 +50,7 @@ function Login() {
     try {
       const resultado = await entrar(email, senha);
       if (resultado.erro) setErro(resultado.erro);
+      else if (resultado.papel && resultado.papel !== "aluno") navigate({ to: "/painel-servidor" });
     } catch {
       setErro("Não foi possível entrar. Confira sua conexão e tente novamente.");
     } finally {
@@ -120,6 +123,14 @@ function Login() {
           {entrando ? "Entrando…" : "Entrar"}
         </button>
       </form>
+
+      <Link
+        to="/login-servidor"
+        className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-destructive text-sm font-semibold text-white shadow-sm transition hover:bg-destructive/90 active:scale-[0.98]"
+      >
+        <GraduationCap className="h-4 w-4" />
+        Administradores/professores
+      </Link>
 
       <div className="mt-6 border-t border-border pt-5 text-center text-sm text-muted-foreground">
         Ainda não tem conta?{" "}

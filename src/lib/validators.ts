@@ -40,7 +40,7 @@ export function cpfValido(cpf: string) {
 }
 
 export function matriculaValida(m: string) {
-  return /^[A-Za-z0-9]{4,20}$/.test(m.trim());
+  return /^\d{10}$/.test(m.trim());
 }
 
 /** "bruno.severo@aluno..." -> "Bruno Severo" (usado quando o aluno entra sem ter feito cadastro). */
