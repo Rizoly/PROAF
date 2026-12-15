@@ -31,7 +31,13 @@ Deno.serve(async (request) => {
 
   const codigoSecreto = Deno.env.get("PROAF_ADMIN_SIGNUP_CODE");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  let secretKeys: { default?: string } = {};
+  try {
+    secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+  } catch {
+    console.error("A configuração das chaves secret do Supabase não é válida.");
+  }
+  const serviceRoleKey = secretKeys.default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!codigoSecreto || !supabaseUrl || !serviceRoleKey) {
     console.error("Configure PROAF_ADMIN_SIGNUP_CODE e as credenciais padrão do Supabase.");
     return resposta(500, { error: "Cadastro administrativo indisponível." });
