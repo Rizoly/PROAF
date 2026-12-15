@@ -95,10 +95,9 @@ Deno.serve(async (request) => {
   });
   if (clearError) console.error("Não foi possível limpar as tentativas:", clearError.message);
 
-  const { error: profileError } = await admin
-    .from("profiles")
-    .update({ papel: "admin" })
-    .eq("id", data.user.id);
+  const { error: profileError } = await admin.rpc("proaf_promote_profile_to_admin", {
+    p_user_id: data.user.id,
+  });
   if (profileError) {
     await admin.auth.admin.deleteUser(data.user.id);
     console.error("Não foi possível promover o perfil administrativo:", profileError.message);
