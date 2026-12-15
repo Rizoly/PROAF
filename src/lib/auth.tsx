@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -74,34 +75,63 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [aluno, setAluno] = useState<Aluno | null>(null);
   const [pronto, setPronto] = useState(false);
 
-  const carregarPerfil = useCallback(async (user: User | null) => {
+  const requisicaoPerfil = useRef(0);
+
+  const carregarPerfil = useCallback(async (user: User | null, requisicao: number) => {
     if (!user) {
-      setAluno(null);
-      setPronto(true);
+      if (requisicao === requisicaoPerfil.current) {
+        setAluno(null);
+        setPronto(true);
+      }
       return;
     }
 
     const fallback = perfilBasico(user);
     const { data, error } = await supabase
       .from("profiles")
-      .select("nome, cpf, matricula, turma_id, papel, turma:turmas(curso, ano)")
+      .select("nome, cpf, matricula, turma_id, papel")
       .eq("id", user.id)
       .maybeSingle();
 
+    if (requisicao !== requisicaoPerfil.current) return;
+
     if (error) {
       console.error("Não foi possível carregar o perfil do PROAF:", error.message);
+      setAluno(null);
+      setPronto(true);
+      return;
     }
 
-    const papel = data?.papel;
-    const turmaRelacao = data?.turma;
-    const turma = Array.isArray(turmaRelacao) ? turmaRelacao[0] : turmaRelacao;
+    if (!data || (data.papel !== "aluno" && data.papel !== "professor" && data.papel !== "admin")) {
+      setAluno(null);
+      setPronto(true);
+      return;
+    }
+
+    // Carregar a turma separadamente mantém o papel disponível mesmo se a leitura da turma falhar.
+    let curso = fallback.curso;
+    let ano = fallback.ano;
+    if (data.papel === "aluno" && typeof data.turma_id === "string") {
+      const { data: turma, error: erroTurma } = await supabase
+        .from("turmas")
+        .select("curso, ano")
+        .eq("id", data.turma_id)
+        .maybeSingle();
+      if (requisicao !== requisicaoPerfil.current) return;
+      if (erroTurma) console.error("Não foi possível carregar a turma do perfil:", erroTurma.message);
+      curso = typeof turma?.curso === "string" ? turma.curso : curso;
+      ano = turma?.ano === 1 || turma?.ano === 2 || turma?.ano === 3 ? turma.ano : ano;
+    }
+
     setAluno({
       ...fallback,
-      ...(data ?? {}),
+      nome: typeof data.nome === "string" ? data.nome : fallback.nome,
+      cpf: typeof data.cpf === "string" ? data.cpf : fallback.cpf,
+      matricula: typeof data.matricula === "string" ? data.matricula : fallback.matricula,
       turmaId: typeof data?.turma_id === "string" ? data.turma_id : null,
-      curso: typeof turma?.curso === "string" ? turma.curso : fallback.curso,
-      ano: turma?.ano === 1 || turma?.ano === 2 || turma?.ano === 3 ? turma.ano : fallback.ano,
-      papel: papel === "professor" || papel === "admin" ? papel : "aluno",
+      curso,
+      ano,
+      papel: data.papel,
     });
     setPronto(true);
   }, []);
@@ -110,8 +140,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
+      const requisicao = ++requisicaoPerfil.current;
+      // Limpa o papel anterior antes de carregar a nova sessão, evitando redirecionamentos cruzados.
+      setAluno(null);
+      setPronto(false);
       // Adia a consulta para fora do callback do Auth e evita bloquear eventos da sessão.
-      queueMicrotask(() => void carregarPerfil(session?.user ?? null));
+      queueMicrotask(() => void carregarPerfil(session?.user ?? null, requisicao));
     });
 
     // Confirmação pode voltar com tokens no fragmento ou com um PKCE code na query.
@@ -161,14 +195,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     if (error) return { erro: mensagemErro(error) };
 
-    const { data: perfil } = await supabase
+    const { data: perfil, error: erroPerfil } = await supabase
       .from("profiles")
       .select("papel")
       .eq("id", data.user.id)
       .maybeSingle();
-    const papel: Papel =
-      perfil?.papel === "professor" || perfil?.papel === "admin" ? perfil.papel : "aluno";
-    return { erro: null, papel };
+    if (erroPerfil || !perfil || (perfil.papel !== "aluno" && perfil.papel !== "professor" && perfil.papel !== "admin")) {
+      await supabase.auth.signOut({ scope: "local" });
+      return { erro: "Não foi possível carregar o perfil desta conta. Tente entrar novamente." };
+    }
+    return { erro: null, papel: perfil.papel };
   }, []);
 
   const cadastrar = useCallback<AuthCtx["cadastrar"]>(async (dados, senha) => {
