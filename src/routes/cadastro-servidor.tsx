@@ -37,6 +37,7 @@ function CadastroServidor() {
   const [email, setEmail] = useState("");
   const [cpf, setCpf] = useState("");
   const [papel, setPapel] = useState<"professor" | "admin">("professor");
+  const [codigoAdmin, setCodigoAdmin] = useState("");
   const [senha, setSenha] = useState("");
   const [confirmar, setConfirmar] = useState("");
   const [ver, setVer] = useState(false);
@@ -46,6 +47,9 @@ function CadastroServidor() {
   const [emailCadastrado, setEmailCadastrado] = useState("");
   const [salvando, setSalvando] = useState(false);
   const tipo = tipoDoEmail(email);
+  const emailGmail = email.trim().toLowerCase().endsWith("@gmail.com");
+  const pedirCodigoAdmin = papel === "admin" && emailGmail;
+  const emailPermitido = tipo === "servidor" || emailGmail;
 
   useEffect(() => {
     if (pronto && aluno) {
@@ -58,11 +62,11 @@ function CadastroServidor() {
       nome.trim().split(/\s+/).filter(Boolean).length >= 2 && nome.trim().length >= 5
         ? null
         : "Informe seu nome completo.",
-    email:
-      tipo === "servidor"
-        ? null
-        : `Use seu e-mail institucional de servidor público (${SERVIDOR_DOMAIN}).`,
+    email: emailPermitido
+      ? null
+      : `Use seu e-mail institucional (${SERVIDOR_DOMAIN}) ou um endereço terminado em @gmail.com.`,
     cpf: cpfValido(cpf) ? null : "Informe um CPF válido.",
+    codigoAdmin: !pedirCodigoAdmin || codigoAdmin.trim().length > 0 ? null : "Informe o código de administrador.",
     senha: senha.length >= 6 ? null : "A senha deve ter pelo menos 6 caracteres.",
     confirmar: confirmar === senha ? null : "As senhas não são iguais.",
   };
@@ -85,6 +89,7 @@ function CadastroServidor() {
           papel,
         },
         senha,
+        pedirCodigoAdmin ? codigoAdmin.trim() : undefined,
       );
       if (resultado.erro) setErro(resultado.erro);
       else if (resultado.aguardandoConfirmacao) {
@@ -144,6 +149,7 @@ function CadastroServidor() {
               autoFocus
             />
           </div>
+
           <div className="sm:col-span-2">
             <AuthField
               id="email-servidor"
@@ -158,7 +164,7 @@ function CadastroServidor() {
               error={mostrar("email")}
             />
             <p className="mt-1.5 text-xs text-muted-foreground">
-              Escreva seu endereço terminado em {SERVIDOR_DOMAIN}.
+              Professores e administradores podem usar {SERVIDOR_DOMAIN} ou um endereço @gmail.com.
             </p>
           </div>
 
@@ -198,6 +204,22 @@ function CadastroServidor() {
               </p>
             )}
           </div>
+
+          {pedirCodigoAdmin && (
+            <div className="sm:col-span-2">
+              <AuthField
+                id="codigo-admin-servidor"
+                label="Código de administrador"
+                icon={Lock}
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="Digite o código"
+                value={codigoAdmin}
+                onChange={(value) => setCodigoAdmin(value.replace(/\D/g, "").slice(0, 4))}
+                error={mostrar("codigoAdmin")}
+              />
+            </div>
+          )}
 
           <AuthField
             id="senha-servidor"

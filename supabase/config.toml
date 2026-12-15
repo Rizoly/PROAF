@@ -1,0 +1,2 @@
+[functions.create-admin-gmail]
+verify_jwt = false

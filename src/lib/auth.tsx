@@ -35,7 +35,7 @@ type AuthCtx = {
   pronto: boolean;
   entrar: (email: string, senha: string) => Promise<ResultadoAuth>;
   cadastrar: (dados: DadosCadastro, senha: string) => Promise<ResultadoAuth>;
-  cadastrarServidor: (dados: DadosCadastroServidor, senha: string) => Promise<ResultadoAuth>;
+  cadastrarServidor: (dados: DadosCadastroServidor, senha: string, codigoAdmin?: string) => Promise<ResultadoAuth>;
   sair: () => Promise<void>;
   excluirConta: () => Promise<void>;
 };
@@ -193,9 +193,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const cadastrarServidor = useCallback<AuthCtx["cadastrarServidor"]>(async (dados, senha) => {
+  const cadastrarServidor = useCallback<AuthCtx["cadastrarServidor"]>(async (dados, senha, codigoAdmin) => {
+    const email = dados.email.trim().toLowerCase();
+    const gmailAdmin = dados.papel === "admin" && email.endsWith("@gmail.com");
+
+    if (gmailAdmin) {
+      const { error: functionError } = await supabase.functions.invoke("create-admin-gmail", {
+        body: {
+          nome: dados.nome,
+          email,
+          cpf: dados.cpf,
+          senha,
+          codigo: codigoAdmin,
+        },
+      });
+      if (functionError) {
+        const context = (functionError as typeof functionError & { context?: Response }).context;
+        if (context instanceof Response) {
+          try {
+            const payload = (await context.clone().json()) as { error?: unknown };
+            if (typeof payload.error === "string") return { erro: payload.error };
+          } catch {
+            // Mantém uma mensagem genérica se a função não retornar JSON válido.
+          }
+        }
+        return { erro: mensagemErro(functionError) };
+      }
+
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password: senha });
+      if (error) return { erro: mensagemErro(error) };
+      return { erro: null, aguardandoConfirmacao: false, papel: data.user ? "admin" : undefined };
+    }
+
     const { data, error } = await supabase.auth.signUp({
-      email: dados.email.trim().toLowerCase(),
+      email,
       password: senha,
       options: {
         data: {

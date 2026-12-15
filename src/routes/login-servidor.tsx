@@ -28,18 +28,20 @@ function LoginServidor() {
   const [erro, setErro] = useState<string | null>(null);
   const [entrando, setEntrando] = useState(false);
   const tipo = tipoDoEmail(email);
+  const emailGmail = email.trim().toLowerCase().endsWith("@gmail.com");
+  const emailAceito = tipo === "servidor" || emailGmail;
 
   useEffect(() => {
-    if (pronto && aluno) {
+    if (pronto && aluno && !entrando) {
       navigate({ to: aluno.papel === "aluno" ? "/" : "/painel-servidor" });
     }
-  }, [pronto, aluno, navigate]);
+  }, [pronto, aluno, entrando, navigate]);
 
   async function enviar(event: FormEvent) {
     event.preventDefault();
     setErro(null);
-    if (tipo !== "servidor") {
-      setErro(`Use seu e-mail institucional de servidor público (${SERVIDOR_DOMAIN}).`);
+    if (!emailAceito) {
+      setErro(`Use seu e-mail institucional (${SERVIDOR_DOMAIN}) ou um endereço terminado em @gmail.com.`);
       return;
     }
     if (senha.length < 6) {
@@ -92,7 +94,7 @@ function LoginServidor() {
             autoFocus
           />
           <p className="mt-2 text-xs text-muted-foreground">
-            Use seu endereço terminado em {SERVIDOR_DOMAIN}.
+            Professores e administradores podem usar {SERVIDOR_DOMAIN} ou um endereço @gmail.com.
           </p>
         </div>
 
@@ -125,7 +127,7 @@ function LoginServidor() {
 
         <button
           type="submit"
-          disabled={entrando}
+          disabled={!emailAceito || entrando}
           className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <LogIn className="h-4 w-4" />
